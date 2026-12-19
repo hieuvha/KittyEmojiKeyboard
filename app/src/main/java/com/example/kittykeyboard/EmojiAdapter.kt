@@ -1,6 +1,9 @@
 package com.example.kittykeyboard
 
 import android.graphics.BitmapFactory
+import android.graphics.ImageDecoder
+import android.graphics.drawable.AnimatedImageDrawable
+import android.os.Build
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -23,8 +26,22 @@ class EmojiAdapter(
 
     override fun onBindViewHolder(holder: ViewHolder, position: Int) {
         val file = files[position]
-        val bitmap = BitmapFactory.decodeFile(file.absolutePath)
-        holder.imageView.setImageBitmap(bitmap)
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                val source = ImageDecoder.createSource(file)
+                val drawable = ImageDecoder.decodeDrawable(source)
+                holder.imageView.setImageDrawable(drawable)
+                if (drawable is AnimatedImageDrawable) {
+                    drawable.start()
+                }
+            } catch (e: Exception) {
+                holder.imageView.setImageBitmap(BitmapFactory.decodeFile(file.absolutePath))
+            }
+        } else {
+            holder.imageView.setImageBitmap(BitmapFactory.decodeFile(file.absolutePath))
+        }
+
         holder.imageView.setOnClickListener { onClick(file) }
         holder.imageView.setOnLongClickListener {
             onLongClick?.invoke(file)
