@@ -53,9 +53,12 @@ class EmojiKeyboardService : InputMethodService() {
         val ic = currentInputConnection ?: return
         val editorInfo = currentInputEditorInfo ?: return
 
+        val isGif = file.extension.equals("gif", ignoreCase = true)
+        val targetMimeType = if (isGif) "image/gif" else "image/png"
+
         val mimeTypes = EditorInfoCompat.getContentMimeTypes(editorInfo)
-        val supportsPng = mimeTypes.any { ClipDescription.compareMimeTypes(it, "image/png") }
-        if (!supportsPng) return
+        val isSupported = mimeTypes.any { ClipDescription.compareMimeTypes(it, targetMimeType) }
+        if (!isSupported) return
 
         val contentUri = FileProvider.getUriForFile(
             this,
@@ -65,7 +68,7 @@ class EmojiKeyboardService : InputMethodService() {
 
         val contentInfo = InputContentInfoCompat(
             contentUri,
-            ClipDescription("Custom Emoji", arrayOf("image/png")),
+            ClipDescription("Custom Emoji", arrayOf(targetMimeType)),
             null
         )
 
