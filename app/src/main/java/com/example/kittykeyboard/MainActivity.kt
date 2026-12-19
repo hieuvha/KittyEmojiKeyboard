@@ -28,7 +28,7 @@ class MainActivity : AppCompatActivity() {
         ActivityResultContracts.PickVisualMedia()
     ) { uri: Uri? ->
         if (uri != null) {
-            saveImageAsSticker(uri)
+            saveMediaAsSticker(uri)
             refreshList()
         }
     }
@@ -65,20 +65,35 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun saveImageAsSticker(uri: Uri) {
-        contentResolver.openInputStream(uri)?.use { input ->
-            val original = BitmapFactory.decodeStream(input) ?: return
-            val maxDim = 512
-            val scale = minOf(maxDim.toFloat() / original.width, maxDim.toFloat() / original.height, 1f)
-            val scaled = Bitmap.createScaledBitmap(
-                original,
-                (original.width * scale).toInt(),
-                (original.height * scale).toInt(),
-                true
-            )
-            val outFile = File(emojiDir, "emoji_${System.currentTimeMillis()}.png")
-            FileOutputStream(outFile).use { out ->
-                scaled.compress(Bitmap.CompressFormat.PNG, 100, out)
+    private fun saveMediaAsSticker(uri: Uri) {
+        val mimeType = contentResolver.getType(uri) ?: ""
+        val isGif = mimeType.equals("image/gif", ignoreCase = true) ||
+            uri.toString().endsWith(".gif", ignoreCase = true)
+
+        if (isGif) {
+            // Copy raw GIF bytes directly so animation frames are preserved
+            val outFile = File(emojiDir, "emoji_${System.currentTimeMillis()}.gif")
+            contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(outFile).use { out ->
+                    input.copyTo(out)
+                }
+            }
+        } else {
+            // Resize static images to max 512px PNG
+            contentResolver.openInputStream(uri)?.use { input ->
+                val original = BitmapFactory.decodeStream(input) ?: return
+                val maxDim = 512
+                val scale = minOf(maxDim.toFloat() / original.width, maxDim.toFloat() / original.height, 1f)
+                val scaled = Bitmap.createScaledBitmap(
+                    original,
+                    (original.width * scale).toInt(),
+                    (original.height * scale).toInt(),
+                    true
+                )
+                val outFile = File(emojiDir, "emoji_${System.currentTimeMillis()}.png")
+                FileOutputStream(outFile).use { out ->
+                    scaled.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
             }
         }
     }
